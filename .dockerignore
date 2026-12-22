@@ -1,0 +1,11 @@
+.git
+.venv
+.idea
+build
+__pycache__
+**/__pycache__
+*.ipynb
+*.pkl
+*.pth
+X_*.csv
+y_*.csv
