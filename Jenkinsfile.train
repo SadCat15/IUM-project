@@ -1,5 +1,6 @@
 pipeline {
     agent { label 'docker' }
+    options { copyArtifactPermission('weather-predict') }
     parameters {
         string(name: 'EPOCHS', defaultValue: '100')
         string(name: 'LEARNING_RATE', defaultValue: '0.001')
@@ -8,6 +9,7 @@ pipeline {
     }
     environment {
         IMAGE = "weather:${BUILD_TAG}"
+        CONTAINER = "weather-${BUILD_TAG}"
     }
     stages {
         stage('Build image') {
@@ -19,14 +21,20 @@ pipeline {
         stage('Prepare data') {
             steps {
                 sh '''mkdir -p build
-                docker run --rm --user "$(id -u):$(id -g)" -v "$WORKSPACE/build:/app/build" "$IMAGE" python -m weather.data'''
+                docker run -d --name "$CONTAINER" "$IMAGE" sleep infinity
+                docker exec "$CONTAINER" python -m weather.data'''
             }
         }
         stage('Train model') {
             steps {
-                sh '''docker run --rm --user "$(id -u):$(id -g)" -v "$WORKSPACE/build:/app/build" "$IMAGE" python -m weather.train --epochs "$EPOCHS" --lr "$LEARNING_RATE" --batch-size "$BATCH_SIZE" --seed "$SEED"'''
+                sh '''docker exec "$CONTAINER" python -m weather.train --epochs "$EPOCHS" --lr "$LEARNING_RATE" --batch-size "$BATCH_SIZE" --seed "$SEED"
+                mkdir -p build/artifacts
+                docker cp "$CONTAINER:/app/build/artifacts/." build/artifacts/'''
                 archiveArtifacts artifacts: 'build/artifacts/model_tempreg.pth,build/artifacts/standarizer.pkl,build/artifacts/normalizer.pkl,build/artifacts/metrics.json', fingerprint: true
             }
         }
+    }
+    post {
+        always { sh 'docker rm -f "$CONTAINER" || true' }
     }
 }

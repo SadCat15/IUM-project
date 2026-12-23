@@ -49,7 +49,7 @@ docker run --rm -v "$PWD/build:/app/build" weather-ium:local python -m weather.p
 
 Wymagany jest agent Linux z etykietą `docker`, dostępem do Docker Engine, Git oraz wtyczkami Pipeline i Copy Artifact. Utwórz dwa zadania typu Pipeline, wybierając Pipeline script from SCM oraz to samo repozytorium i gałąź.
 
-- `weather-training` – ścieżka skryptu `Jenkinsfile.train`. Parametry EPOCHS, LEARNING_RATE, BATCH_SIZE, SEED. Testy są warunkiem wykonania przygotowania danych i treningu. Komplet czterech artefaktów pojawi się w archiwum danego buildu.
-- `weather-prediction` – ścieżka skryptu `Jenkinsfile.predict`. Parametry TRAINING_JOB i TRAINING_BUILD wskazują źródłowy trening (pusty numer wybiera ostatni udany build). DATE, PRCP_PREV, SNWD_PREV, TMAX_PREV, TMIN_PREV definiują wejście. Wynik będzie widoczny w logu i w archiwum jako `build/prediction.json`.
+- `weather-train` – ścieżka skryptu `Jenkinsfile.train`. Parametry EPOCHS, LEARNING_RATE, BATCH_SIZE, SEED. Testy są warunkiem wykonania przygotowania danych i treningu. Komplet czterech artefaktów pojawi się w archiwum danego buildu.
+- `weather-predict` – ścieżka skryptu `Jenkinsfile.predict`. Parametry TRAINING_JOB i TRAINING_BUILD wskazują źródłowy trening (pusty numer wybiera ostatni udany build). DATE, PRCP_PREV, SNWD_PREV, TMAX_PREV, TMIN_PREV definiują wejście. Wynik będzie widoczny w logu i w archiwum jako `build/prediction.json`.
 
 W konfiguracji zadania treningowego zezwól zadaniu predykcji na kopiowanie artefaktów (Copy Artifact permission). Uruchom trening przed pierwszą predykcją.

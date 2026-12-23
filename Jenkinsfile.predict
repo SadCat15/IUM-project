@@ -1,7 +1,7 @@
 pipeline {
     agent { label 'docker' }
     parameters {
-        string(name: 'TRAINING_JOB', defaultValue: 'weather-training')
+        string(name: 'TRAINING_JOB', defaultValue: 'weather-train')
         string(name: 'TRAINING_BUILD', defaultValue: '', description: 'Build number (empty = latest successful)')
         string(name: 'DATE', defaultValue: '2022-12-30')
         string(name: 'PRCP_PREV', defaultValue: '0.0')
@@ -11,6 +11,7 @@ pipeline {
     }
     environment {
         IMAGE = "weather:${BUILD_TAG}"
+        CONTAINER = "weather-${BUILD_TAG}"
     }
     stages {
         stage('Build image') {
@@ -27,9 +28,16 @@ pipeline {
         }
         stage('Predict') {
             steps {
-                sh '''docker run --rm --user "$(id -u):$(id -g)" -v "$WORKSPACE/build:/app/build" "$IMAGE" python -m weather.predict --date "$DATE" --prcp-prev "$PRCP_PREV" --snwd-prev "$SNWD_PREV" --tmax-prev "$TMAX_PREV" --tmin-prev "$TMIN_PREV"'''
+                sh '''docker run -d --name "$CONTAINER" "$IMAGE" sleep infinity
+                docker exec "$CONTAINER" mkdir -p /app/build/artifacts
+                docker cp build/artifacts/. "$CONTAINER:/app/build/artifacts/"
+                docker exec "$CONTAINER" python -m weather.predict --date "$DATE" --prcp-prev "$PRCP_PREV" --snwd-prev "$SNWD_PREV" --tmax-prev "$TMAX_PREV" --tmin-prev "$TMIN_PREV"
+                docker cp "$CONTAINER:/app/build/prediction.json" build/prediction.json'''
                 archiveArtifacts artifacts: 'build/prediction.json', fingerprint: true
             }
         }
+    }
+    post {
+        always { sh 'docker rm -f "$CONTAINER" || true' }
     }
 }
